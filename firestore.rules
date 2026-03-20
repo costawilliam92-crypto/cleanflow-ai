@@ -1,0 +1,151 @@
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users
+// Fields:
+//   - uid: string (required)
+//   - email: string (required)
+//   - onboarded: boolean (required)
+//
+// Collection: businesses
+// Fields:
+//   - userId: string (required) - Owner UID
+//   - name: string (required)
+//   - serviceType: string
+//   - serviceAreas: list
+//   - basePrices: map
+//   - services: list
+//   - languages: list
+//   - workingHours: string
+//   - whatsappConnected: boolean
+//
+// Collection: clients
+// Fields:
+//   - userId: string (required)
+//   - name: string (required)
+//   - phone: string (required)
+//   - address: string
+//   - totalJobs: number
+//   - totalRevenue: number
+//   - status: string (active, archived)
+//
+// Collection: messages
+// Fields:
+//   - userId: string (required)
+//   - clientId: string (required)
+//   - text: string (required)
+//   - sender: string (client, business, ai)
+//   - timestamp: timestamp
+//
+// Collection: quotes
+// Fields:
+//   - userId: string (required)
+//   - clientId: string (required)
+//   - totalPrice: number
+//   - status: string (draft, sent, confirmed, cancelled)
+//
+// ===============================================================
+
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDataOwner() {
+      return isAuthenticated() && (resource == null || request.auth.uid == resource.data.userId);
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'onboarded']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.onboarded is bool;
+    }
+
+    function isValidBusiness(data) {
+      return data.keys().hasAll(['userId', 'name']) &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100;
+    }
+
+    function isValidClient(data) {
+      return data.keys().hasAll(['userId', 'name', 'phone']) &&
+             data.userId == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.phone is string && data.phone.size() > 0 && data.phone.size() < 20 &&
+             (!('status' in data) || data.status in ['active', 'archived']);
+    }
+
+    function isValidMessage(data) {
+      return data.keys().hasAll(['userId', 'clientId', 'text', 'sender', 'timestamp']) &&
+             data.userId == request.auth.uid &&
+             data.text is string && data.text.size() > 0 && data.text.size() < 5000 &&
+             data.sender in ['client', 'business', 'ai'];
+    }
+
+    function isValidQuote(data) {
+      return data.keys().hasAll(['userId', 'clientId', 'totalPrice', 'status']) &&
+             data.userId == request.auth.uid &&
+             data.totalPrice is number &&
+             data.status in ['draft', 'sent', 'confirmed', 'cancelled'];
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll(['userId', 'clientName', 'date', 'time', 'status']) &&
+             data.userId == request.auth.uid &&
+             data.clientName is string &&
+             data.status in ['scheduled', 'completed', 'cancelled'] &&
+             (!('clientId' in data) || data.clientId is string) &&
+             (!('price' in data) || data.price is number) &&
+             (!('paymentStatus' in data) || data.paymentStatus in ['pending', 'paid']);
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /businesses/{businessId} {
+      allow read: if isOwner(businessId) || isDataOwner();
+      allow create: if isOwner(businessId) && isValidBusiness(request.resource.data);
+      allow update: if isOwner(businessId) && isValidBusiness(request.resource.data);
+    }
+
+    match /clients/{clientId} {
+      allow read: if isDataOwner();
+      allow create: if isAuthenticated() && isValidClient(request.resource.data);
+      allow update: if isDataOwner() && isValidClient(request.resource.data);
+      allow delete: if isDataOwner();
+    }
+
+    match /messages/{messageId} {
+      allow read: if isDataOwner();
+      allow create: if isAuthenticated() && isValidMessage(request.resource.data);
+      allow update: if isDataOwner() && isValidMessage(request.resource.data);
+    }
+
+    match /quotes/{quoteId} {
+      allow read: if isDataOwner();
+      allow create: if isAuthenticated() && isValidQuote(request.resource.data);
+      allow update: if isDataOwner() && isValidQuote(request.resource.data);
+    }
+
+    match /bookings/{bookingId} {
+      allow read: if isDataOwner();
+      allow create: if isAuthenticated() && isValidBooking(request.resource.data);
+      allow update: if isDataOwner() && isValidBooking(request.resource.data);
+      allow delete: if isDataOwner();
+    }
+  }
+}

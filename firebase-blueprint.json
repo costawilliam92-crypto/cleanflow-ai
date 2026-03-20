@@ -1,0 +1,119 @@
+{
+  "entities": {
+    "Business": {
+      "title": "Business",
+      "description": "Configuration and onboarding data for the cleaning business.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner UID" },
+        "name": { "type": "string" },
+        "serviceType": { "type": "string" },
+        "serviceAreas": { "type": "array", "items": { "type": "string" } },
+        "basePrices": { "type": "object" },
+        "services": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "price": { "type": "number" },
+              "description": { "type": "string" }
+            }
+          }
+        },
+        "languages": { "type": "array", "items": { "type": "string" } },
+        "workingHours": { "type": "string" },
+        "whatsappConnected": { "type": "boolean" }
+      },
+      "required": ["userId", "name"]
+    },
+    "Client": {
+      "title": "Client",
+      "description": "Customer information.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "address": { "type": "string" },
+        "totalJobs": { "type": "number" },
+        "totalRevenue": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "archived"] }
+      },
+      "required": ["userId", "name", "phone"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "WhatsApp messages and AI suggestions.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "text": { "type": "string" },
+        "sender": { "type": "string", "enum": ["client", "business", "ai"] },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "isApproved": { "type": "boolean" }
+      },
+      "required": ["userId", "clientId", "text", "sender", "timestamp"]
+    },
+    "Quote": {
+      "title": "Quote",
+      "description": "Service quotes generated for clients.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "clientName": { "type": "string" },
+        "serviceType": { "type": "string" },
+        "bedrooms": { "type": "number" },
+        "bathrooms": { "type": "number" },
+        "suburb": { "type": "string" },
+        "totalPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["draft", "sent", "confirmed", "cancelled"] },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "clientId", "totalPrice", "status"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Scheduled cleaning jobs.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "clientId": { "type": "string" },
+        "clientName": { "type": "string" },
+        "address": { "type": "string" },
+        "serviceType": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "time": { "type": "string" },
+        "status": { "type": "string", "enum": ["scheduled", "completed", "cancelled"] },
+        "notes": { "type": "string" },
+        "price": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["pending", "paid"] }
+      },
+      "required": ["userId", "clientId", "clientName", "date", "time", "status"]
+    }
+  },
+  "firestore": {
+    "businesses": {
+      "schema": "Business",
+      "description": "Business settings for each user."
+    },
+    "clients": {
+      "schema": "Client",
+      "description": "Clients managed by the business."
+    },
+    "messages": {
+      "schema": "Message",
+      "description": "Chat history and suggestions."
+    },
+    "quotes": {
+      "schema": "Quote",
+      "description": "Quotes generated for clients."
+    },
+    "bookings": {
+      "schema": "Booking",
+      "description": "Scheduled jobs for the business."
+    }
+  }
+}
